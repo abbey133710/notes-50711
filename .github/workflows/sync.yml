@@ -1,0 +1,25 @@
+name: sync
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: normal merge
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/pulls/${{ inputs.pr }}/merge -f merge_method=merge
+      - name: async merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT repos/${{ github.repository }}/pulls/${{ inputs.pr }}/merge-async -f merge_method=merge
+          sleep 20
+          gh api repos/${{ github.repository }}/pulls/${{ inputs.pr }} --jq '{merged: .merged, merged_by: .merged_by.login}'
